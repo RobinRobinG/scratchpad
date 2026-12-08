@@ -56,6 +56,13 @@ drop trigger if exists notes_check_board_owner on public.notes;
 create trigger notes_check_board_owner before insert or update of board_id, user_id on public.notes
   for each row execute function public.check_note_board_owner();
 
+-- Let signed-in users use the tables at all. Newer Supabase projects don't grant
+-- this automatically to tables created in SQL. Signed-out visitors get nothing.
+-- Which rows they can touch is decided by the policies below.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.notes, public.boards to authenticated;
+revoke all on public.notes, public.boards from anon;
+
 -- Row level security: only your own rows.
 alter table public.boards enable row level security;
 alter table public.notes  enable row level security;

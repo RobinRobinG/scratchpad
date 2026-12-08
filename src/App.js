@@ -23,19 +23,12 @@ import NewBoardForm from './components/NewBoardForm';
 import Boards from './components/Boards';
 import Board from './components/Board';
 import { makeStyles } from '@material-ui/core/styles';
-import Background from './assets/background.svg';
 import { supabase, isConfigured, toAppUser } from './supabase';
 import './App.css';
 
 const useStyles = makeStyles({
   root: {
-    flex: 1,
-    background: `url(${Background})`,
-    backgroundSize: '100% auto',
-    backgroundPosition: 'center bottom',
-    backgroundRepeat: 'no-repeat',
-    backgroundAttachment: 'local',
-    overflow: 'hidden'
+    flex: 1
   }
 });
 

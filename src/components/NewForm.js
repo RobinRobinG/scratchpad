@@ -1,123 +1,56 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useHistory } from 'react-router-dom';
-import { Box, Button, Typography } from '@material-ui/core';
-import Validate from './utility/FormValidation';
-import Content from './Content';
-import Input from './Input';
-import TextArea from './TextArea';
-import Tags from './Tags';
-import SaveIcon from '@material-ui/icons/Save';
-import { createNote } from '../api';
+import { Button } from '@material-ui/core';
+import NoteSheet from './NoteSheet';
+import { createNote, getBoard } from '../api';
+
+export const noteError = ({ title, body }) =>
+  !title.trim() ? 'Give the note a title before saving.' : !body.trim() ? 'Write something in the note before saving.' : null;
 
 const NewForm = ({ auth }) => {
-  let history = useHistory();
+  const history = useHistory();
   const { boardId } = auth;
+  const [note, setNote] = useState({ title: '', body: '', label: [] });
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [boardTitle, setBoardTitle] = useState(null);
 
-  const initialState = {
-    title: '',
-    body: '',
-    label: [],
-    boardid: null
-  };
+  useEffect(() => {
+    if (boardId) getBoard(boardId).then(b => b && setBoardTitle(b.title)).catch(() => {});
+  }, [boardId]);
 
-  const initialErrors = {
-    blankfield: '',
-    save: null
-  };
+  const back = () => history.push(boardId ? `/board/${boardId}` : '/notes');
 
-  const [newEntry, setNewEntry] = useState(initialState);
-  const [errors, setErrors] = useState(initialErrors);
-
-  const handleAddNoteOnSubmit = async event => {
+  const handleSubmit = async event => {
     event.preventDefault();
-    setErrors(initialErrors);
-    const error = Validate(newEntry);
-    if (error) {
-      return setErrors({ ...errors, ...error });
-    }
-
+    const problem = noteError(note);
+    if (problem) return setError(problem);
+    setSaving(true);
     try {
-      await createNote({
-        title: newEntry.title,
-        body: newEntry.body,
-        label: newEntry.label,
-        boardid: boardId
-      });
-      setNewEntry(initialState);
-      return boardId
-        ? history.push(`/board/${boardId}`)
-        : history.push('/notes');
-    } catch (error) {
-      setErrors({ ...initialErrors, save: error.message || String(error) });
+      await createNote({ ...note, boardid: boardId });
+      back();
+    } catch (err) {
+      setError(`Couldn't save the note: ${err.message || err}`);
+      setSaving(false);
     }
   };
-
-  const onAddNoteTitleChange = event => {
-    setErrors(initialErrors);
-    setNewEntry({ ...newEntry, title: event.target.value });
-  };
-
-  const onSelectNoteLabelChange = event => {
-    setErrors(initialErrors);
-    setNewEntry({ ...newEntry, label: event.target.value });
-  };
-
-  const onAddNoteBodyChange = event => {
-    setErrors(initialErrors);
-    setNewEntry({ ...newEntry, body: event.target.value });
-  };
-
-  const labelOptions = ['Work', 'Personal'];
 
   return (
-    <Content>
-      <form onSubmit={handleAddNoteOnSubmit}>
-        <Box style={{ height: '2rem' }}>
-          {errors && errors.blankfield && (
-            <Typography variant="body1" color="error">
-              {errors.blankfield.charAt(0).toUpperCase() +
-                errors.blankfield.slice(1) +
-                ' '}
-              field cannot be blank.
-            </Typography>
-          )}
-          {errors && errors.save && (
-            <Typography variant="body1" color="error">
-              Couldn't save the note: {errors.save}
-            </Typography>
-          )}
-        </Box>
-        <Box display="flex" flexDirection="column" alignItems="flex-end">
-          <Input
-            label="Title"
-            type="text"
-            value={newEntry.title}
-            onChange={onAddNoteTitleChange}
-          />
-          <Tags
-            label="Label"
-            value={newEntry.label}
-            onChange={onSelectNoteLabelChange}
-            options={labelOptions}
-          />
-          <TextArea
-            row="15"
-            label="Note"
-            value={newEntry.body}
-            onChange={onAddNoteBodyChange}
-          />
-          <Button
-            variant="contained"
-            color="primary"
-            size="large"
-            type="submit"
-            startIcon={<SaveIcon />}
-          >
-            Save
-          </Button>
-        </Box>
-      </form>
-    </Content>
+    <NoteSheet
+      value={note}
+      onChange={patch => {
+        setError(null);
+        setNote(current => ({ ...current, ...patch }));
+      }}
+      onSubmit={handleSubmit}
+      error={error}
+      context={boardId ? `New note on ${boardTitle ? `“${boardTitle}”` : 'this board'}` : 'New note'}
+    >
+      <Button variant="outlined" onClick={back}>Cancel</Button>
+      <Button variant="contained" color="primary" type="submit" disabled={saving}>
+        {saving ? 'Saving…' : 'Save note'}
+      </Button>
+    </NoteSheet>
   );
 };
 

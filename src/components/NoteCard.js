@@ -1,151 +1,104 @@
-import React, { Fragment } from 'react';
-import { useHistory } from 'react-router-dom';
+import React from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { makeStyles } from '@material-ui/core/styles';
-import {
-  Box,
-  Avatar,
-  Card,
-  Divider,
-  CardHeader,
-  CardContent,
-  CardActions,
-  IconButton,
-  Typography,
-  Chip
-} from '@material-ui/core';
-import EditIcon from '@material-ui/icons/Edit';
-import DeleteIcon from '@material-ui/icons/Delete';
-import FaceIcon from '@material-ui/icons/Face';
-import BusinessCenterIcon from '@material-ui/icons/BusinessCenter';
-import { format } from 'date-fns';
+import { IconButton, Typography, Tooltip } from '@material-ui/core';
+import EditOutlinedIcon from '@material-ui/icons/EditOutlined';
+import DeleteOutlineIcon from '@material-ui/icons/DeleteOutline';
+import { format, isThisYear } from 'date-fns';
+import LabelMark from './LabelMark';
+import { tokens } from '../theme';
 
-const useStyles = makeStyles(theme => ({
+const useStyles = makeStyles({
   root: {
-    borderRadius: '.4rem',
-    margin: '1rem 0'
+    breakInside: 'avoid',
+    display: 'inline-block', // keeps a sheet whole inside a CSS column
+    width: '100%',
+    marginBottom: 16,
+    background: tokens.sheet,
+    border: `1px solid ${tokens.rule}`,
+    borderRadius: 6,
+    padding: '18px 18px 8px',
+    transition: 'border-color .15s',
+    '&:hover, &:focus-within': { borderColor: '#B9C0B6' }
   },
-  chip: {
-    marginRight: '0.5rem'
-  },
-  grow: {
-    flexGrow: 1
-  },
-  avatar: {
-    color: '#fff',
-    backgroundColor: theme.palette.info.main
+  labels: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: 8 },
+  title: {
+    display: 'block',
+    color: tokens.graphite,
+    textDecoration: 'none',
+    overflowWrap: 'anywhere',
+    '&:hover': { textDecoration: 'underline', textDecorationThickness: 1, textUnderlineOffset: 3 }
   },
   body: {
-    whiteSpace: 'pre-wrap'
+    marginTop: 6,
+    color: '#3B4148',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
+    display: '-webkit-box',
+    WebkitLineClamp: 12,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden'
   },
-  box: {
-    margin: '1.5rem'
-  }
-}));
+  foot: {
+    display: 'flex',
+    alignItems: 'center',
+    marginTop: 10,
+    paddingTop: 6,
+    borderTop: `1px dashed ${tokens.rule}`
+  },
+  date: { marginRight: 'auto' },
+  icon: { padding: 8, '& svg': { fontSize: 20 } }
+});
 
-function getColor(value) {
-  if (value.toLowerCase() === 'work') {
-    return 'primary';
-  } else if (value.toLowerCase() === 'personal') {
-    return 'secondary';
-  }
-}
+const formatDate = ms => {
+  const d = new Date(ms);
+  return format(d, isThisYear(d) ? 'MMM d, h:mm a' : 'MMM d, yyyy');
+};
 
-function getIcon(value) {
-  if (value.toLowerCase() === 'work') {
-    return <BusinessCenterIcon />;
-  } else if (value.toLowerCase() === 'personal') {
-    return <FaceIcon />;
-  }
-}
-
-function getSubheader(classes, label) {
-  if (!label) {
-    return null;
-  }
-
-  return (
-    <Box display="flex" flexDirection="row" mt={1}>
-      {label.map((value, index) => (
-        <Chip
-          key={index}
-          label={value}
-          className={classes.chip}
-          variant="outlined"
-          size="small"
-          icon={getIcon(value)}
-          color={getColor(value)}
-        />
-      ))}
-    </Box>
-  );
-}
-
-function NoteCard({ note, handleDeleteNote, user }) {
+function NoteCard({ note, handleDeleteNote }) {
   const classes = useStyles();
-  let history = useHistory();
   const { title, body, id, label, created } = note;
-  const date = format(new Date(created), 'MMMM dd, yyyy h:mm aaaa');
 
-  const handleNoteEditOnClick = event => {
+  const onDelete = event => {
     event.preventDefault();
-    history.push(`/edit/${id}`);
+    if (window.confirm(`Delete "${title}"? This can't be undone.`)) handleDeleteNote(id, event);
   };
 
-  const displayName = user ? user.username : 'Me';
-  const avatarLabel = displayName.charAt(0).toUpperCase();
-
-  function renderCardAction() {
-    return (
-      <Fragment>
-        <IconButton aria-label="edit" onClick={handleNoteEditOnClick}>
-          <EditIcon />
-        </IconButton>
-        <IconButton
-          aria-label="delete"
-          onClick={event => handleDeleteNote(id, event)}
-        >
-          <DeleteIcon />
-        </IconButton>
-      </Fragment>
-    );
-  }
-
   return (
-    <Card raised className={classes.root}>
-      <CardHeader
-        avatar={
-          <Avatar aria-label="recipe" className={classes.avatar}>
-            {avatarLabel}
-          </Avatar>
-        }
-        action={getSubheader(classes, label)}
-        title={title}
-        subheader={displayName}
-      />
-      <Divider />
-      <CardContent>
-        <Typography
-          variant="body2"
-          color="textSecondary"
-          component="p"
-          className={classes.body}
-        >
+    <article className={classes.root}>
+      {label && label.length > 0 && (
+        <div className={classes.labels}>
+          {label.map(value => (
+            <LabelMark key={value} value={value} />
+          ))}
+        </div>
+      )}
+      <Typography variant="h6" component="h2">
+        <RouterLink to={`/edit/${id}`} className={classes.title}>
+          {title}
+        </RouterLink>
+      </Typography>
+      {body && (
+        <Typography variant="body2" component="p" className={classes.body}>
           {body}
         </Typography>
-      </CardContent>
-      <Box className={classes.grow} mx={1}>
-        <CardActions>
-          <Typography
-            variant="subtitle1"
-            color="textSecondary"
-            className={classes.grow}
-          >
-            {date}
-          </Typography>
-          {renderCardAction()}
-        </CardActions>
-      </Box>
-    </Card>
+      )}
+      <div className={classes.foot}>
+        <Typography variant="subtitle1" component="span" className={classes.date}>
+          {formatDate(created)}
+        </Typography>
+        <Tooltip title="Edit">
+          <IconButton component={RouterLink} to={`/edit/${id}`} className={classes.icon} aria-label={`Edit ${title}`}>
+            <EditOutlinedIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Delete">
+          <IconButton className={classes.icon} onClick={onDelete} aria-label={`Delete ${title}`}>
+            <DeleteOutlineIcon />
+          </IconButton>
+        </Tooltip>
+      </div>
+    </article>
   );
 }
 

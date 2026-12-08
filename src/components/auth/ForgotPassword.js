@@ -4,7 +4,6 @@ import Content from '../Content';
 import Input from '../Input';
 import Validate from '../utility/FormValidation';
 import { supabase, asError } from '../../supabase';
-import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 
 const ForgotPassword = ({ auth }) => {
   const [sent, setSent] = useState(false);
@@ -48,7 +47,7 @@ const ForgotPassword = ({ auth }) => {
 
   if (sent) {
     return (
-      <Content>
+      <Content sheet>
         <Box display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="h5" gutterBottom>
             Check your email
@@ -63,7 +62,7 @@ const ForgotPassword = ({ auth }) => {
   }
 
   return (
-    <Content>
+    <Content sheet>
       <form onSubmit={handleSubmit}>
         <Box display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="h5" gutterBottom>
@@ -73,7 +72,7 @@ const ForgotPassword = ({ auth }) => {
             Please enter the email address associated with your account and
             we'll email you a password reset link.
           </Typography>
-          <Box style={{ height: '2rem' }}>
+          <Box style={{ minHeight: '0.5rem' }} role="alert">
             {errors && errors.blankfield && (
               <Typography variant="body1" color="error">
                 {errors.blankfield.charAt(0).toUpperCase() +
@@ -95,13 +94,13 @@ const ForgotPassword = ({ auth }) => {
             value={formValues.email}
             onChange={emailOnChange}
           />
-          <Box alignSelf="flex-end">
+          <Box alignSelf="stretch" mt={2}>
             <Button
               variant="contained"
               color="primary"
               size="large"
+              fullWidth
               type="submit"
-              startIcon={<AccountCircleIcon />}
             >
               Submit
             </Button>

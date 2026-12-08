@@ -4,8 +4,8 @@ import NoteCard from './NoteCard';
 import PageHeader from './PageHeader';
 import Chips from './Chips';
 import LoadingSpinner from './LoadingSpinner';
-import axios from 'axios';
-const config = require('../config.json');
+import { Typography } from '@material-ui/core';
+import { listNotes, deleteNote } from '../api';
 
 function sortByDate(notes) {
   return notes.sort((a, b) => b.created - a.created);
@@ -15,6 +15,7 @@ const Notes = ({ auth }) => {
   const [notes, setNotes] = useState([]);
   const [filteredNotes, setFilteredNotes] = useState([]);
   const [open, setOpen] = React.useState(true);
+  const [loadError, setLoadError] = useState(null);
   const { user } = auth;
 
   const chipsOnClick = (event, tag) => {
@@ -30,7 +31,7 @@ const Notes = ({ auth }) => {
   const handleDeleteNote = async (id, event) => {
     event.preventDefault();
     try {
-      await axios.delete(`${config.api.notes.invokeUrl}/products/${id}`);
+      await deleteNote(id);
       const updatedNotes = [...notes].filter(note => note.id !== id);
       const sortedNotes = sortByDate(updatedNotes);
       setNotes(sortedNotes);
@@ -43,16 +44,13 @@ const Notes = ({ auth }) => {
   useEffect(() => {
     const fetchNotes = async () => {
       try {
-        const { data } = await axios.get(
-          `${config.api.notes.invokeUrl}/products`
-        );
-        const filteredData = data.filter(note => note.boardid === null);
-        const sortedNotes = sortByDate(filteredData);
+        const sortedNotes = sortByDate(await listNotes());
         setNotes(sortedNotes);
         setFilteredNotes(sortedNotes);
         setOpen(false);
       } catch (error) {
-        console.log(`An error has occurred: ${error}`);
+        setLoadError(error.message || String(error));
+        setOpen(false);
       }
     };
 
@@ -75,8 +73,12 @@ const Notes = ({ auth }) => {
               user={user}
             />
           ))
-        ) : (
+        ) : open ? (
           <LoadingSpinner open={open} />
+        ) : (
+          <Typography variant="body1" color={loadError ? 'error' : 'textSecondary'} style={{ marginTop: '1rem' }}>
+            {loadError ? `Couldn't load your notes: ${loadError}` : 'No notes yet. Use "New note" to write your first one.'}
+          </Typography>
         )}
       </Content>
     </Fragment>

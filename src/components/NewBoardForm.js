@@ -2,23 +2,15 @@ import React, { useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import { Box, Button, Typography } from '@material-ui/core';
 import Validate from './utility/FormValidation';
-import axios from 'axios';
-import uuidv4 from 'uuid/v4';
 import Content from './Content';
 import Input from './Input';
 import SaveIcon from '@material-ui/icons/Save';
-const config = require('../config.json');
+import { createBoard } from '../api';
 
 const NewBoardForm = ({ auth }) => {
   let history = useHistory();
-  const today = new Date();
-  const timestamp = today.getTime();
-  const { user } = auth;
 
   const initialState = {
-    id: uuidv4(),
-    timestamp: '',
-    creator: '',
     title: ''
   };
 
@@ -29,7 +21,7 @@ const NewBoardForm = ({ auth }) => {
   const [newEntry, setNewEntry] = useState(initialState);
   const [errors, setErrors] = useState(initialErrors);
 
-  const handleAddBoardOnSubmit = async (id, event) => {
+  const handleAddBoardOnSubmit = async event => {
     event.preventDefault();
     setErrors(initialErrors);
     const error = Validate(newEntry);
@@ -37,20 +29,12 @@ const NewBoardForm = ({ auth }) => {
       return setErrors({ ...errors, ...error });
     }
 
-    const creator = user ? user.username : null;
-
     try {
-      const params = {
-        id,
-        timestamp,
-        creator,
-        title: newEntry.title
-      };
-      await axios.post(`${config.api.board.invokeUrl}/board`, params);
+      const board = await createBoard(newEntry.title);
       setNewEntry(initialState);
-      return history.push(`/board/${id}`);
+      return history.push(`/board/${board.id}`);
     } catch (error) {
-      console.log(`An error has occurred: ${error}`);
+      window.alert(`Couldn't create the board: ${error.message || error}`);
     }
   };
 
@@ -61,7 +45,7 @@ const NewBoardForm = ({ auth }) => {
 
   return (
     <Content>
-      <form onSubmit={event => handleAddBoardOnSubmit(newEntry.id, event)}>
+      <form onSubmit={handleAddBoardOnSubmit}>
         <Box style={{ height: '2rem' }}>
           {errors && errors.blankfield && (
             <Typography variant="body1" color="error">

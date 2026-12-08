@@ -5,7 +5,7 @@ import Content from '../Content';
 import Input from '../Input';
 import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 import Validate from '../utility/FormValidation';
-import { Auth } from 'aws-amplify';
+import { supabase, asError } from '../../supabase';
 
 const ChangePassword = ({ auth }) => {
   let history = useHistory();
@@ -17,7 +17,7 @@ const ChangePassword = ({ auth }) => {
   };
 
   const initialErrors = {
-    cognito: null,
+    auth: null,
     blankfield: false,
     passwordmatch: false
   };
@@ -34,16 +34,20 @@ const ChangePassword = ({ auth }) => {
       return setErrors({ ...errors, ...error });
     }
 
-    const { oldpassword, newpassword, confirmpassword } = formValues;
-    try {
-      const user = await Auth.currentAuthenticatedUser();
-      await Auth.changePassword(user, oldpassword, newpassword);
-      return history.push('/changepasswordconfirmation');
-    } catch (error) {
-      let err = null;
-      !error.message ? (err = { message: error }) : (err = error);
-      return setErrors({ ...errors, cognito: err });
+    const { oldpassword, newpassword } = formValues;
+    // Check the current password before changing it.
+    const { error: checkError } = await supabase.auth.signInWithPassword({
+      email: auth.user.email,
+      password: oldpassword
+    });
+    if (checkError) {
+      return setErrors({ ...errors, auth: { message: 'Your current password is incorrect.' } });
     }
+    const { error: updateError } = await supabase.auth.updateUser({ password: newpassword });
+    if (updateError) {
+      return setErrors({ ...errors, auth: asError(updateError) });
+    }
+    return history.push('/changepasswordconfirmation');
   };
 
   const oldPasswordOnChange = event => {
@@ -74,9 +78,14 @@ const ChangePassword = ({ auth }) => {
                 cannot be blank.
               </Typography>
             )}
-            {errors && errors.cognito && (
+            {errors && errors.auth && (
               <Typography variant="body1" color="error">
-                {errors.cognito.message}
+                {errors.auth.message}
+              </Typography>
+            )}
+            {errors && errors.passwordmatch === true && (
+              <Typography variant="body1" color="error">
+                The new password and the confirm password do not match.
               </Typography>
             )}
           </Box>

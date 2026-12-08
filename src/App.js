@@ -11,18 +11,20 @@ import NewForm from './components/NewForm';
 import Notes from './components/Notes';
 import EditForm from './components/EditForm';
 import Footer from './components/Footer';
-import { Auth } from 'aws-amplify';
 import Register from './components/auth/Register';
 import LogIn from './components/auth/LogIn';
 import ForgotPassword from './components/auth/ForgotPassword';
+import ResetPassword from './components/auth/ResetPassword';
+import ChangePassword from './components/auth/ChangePassword';
 import ChangePasswordConfirmation from './components/auth/ChangePasswordConfirmation';
-import ForgotPasswordVerification from './components/auth/ForgotPasswordVerification';
 import Welcome from './components/auth/Welcome';
+import SetupNeeded from './components/SetupNeeded';
 import NewBoardForm from './components/NewBoardForm';
 import Boards from './components/Boards';
 import Board from './components/Board';
 import { makeStyles } from '@material-ui/core/styles';
 import Background from './assets/background.svg';
+import { supabase, isConfigured, toAppUser } from './supabase';
 import './App.css';
 
 const useStyles = makeStyles({
@@ -39,35 +41,62 @@ const useStyles = makeStyles({
 
 const App = () => {
   const classes = useStyles();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isAuthenticating, setIsAuthenticating] = useState(true);
   const [user, setUser] = useState(null);
+  const [isAuthenticating, setIsAuthenticating] = useState(isConfigured);
   const [boardId, setBoardId] = useState(null);
 
-  const getCurrentUserSession = async () => {
-    try {
-      await Auth.currentSession();
-      setIsAuthenticated(true);
-      const currentUser = await Auth.currentAuthenticatedUser();
-      return setUser(currentUser);
-    } catch (error) {
-      console.log({ error });
-    }
-    return setIsAuthenticating(false);
-  };
-
   useEffect(() => {
-    getCurrentUserSession();
+    if (!supabase) return undefined;
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(toAppUser(data.session && data.session.user));
+      setIsAuthenticating(false);
+    });
+    // Keeps the app in step with sign-in, sign-out, token refresh and
+    // the password-recovery link from email.
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(toAppUser(session && session.user));
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
+  const isAuthenticated = Boolean(user);
   const authProps = {
     isAuthenticated,
     user,
-    setIsAuthenticated,
     setUser,
     boardId,
     setBoardId
   };
+
+  // Pages that need a signed-in user; everyone else is sent to the login page.
+  const privateRoute = (path, Component, exact = true) => (
+    <Route
+      exact={exact}
+      path={path}
+      render={props =>
+        isAuthenticated ? (
+          <Component {...props} auth={authProps} />
+        ) : (
+          <Redirect to={{ pathname: '/login', state: { from: props.location } }} />
+        )
+      }
+    />
+  );
+
+  // Pages for signed-out visitors; signed-in users go to their notes.
+  const publicRoute = (path, Component) => (
+    <Route
+      exact
+      path={path}
+      render={props =>
+        isAuthenticated ? <Redirect to="/notes" /> : <Component {...props} auth={authProps} />
+      }
+    />
+  );
+
+  if (!isConfigured) {
+    return <SetupNeeded />;
+  }
 
   return (
     !isAuthenticating && (
@@ -80,61 +109,26 @@ const App = () => {
         <Router>
           <Navbar auth={authProps} />
           <Switch>
+            {privateRoute('/', NewForm)}
+            {privateRoute('/notes', Notes)}
+            {privateRoute('/edit/:id', EditForm, false)}
+            {privateRoute('/newboard', NewBoardForm)}
+            {privateRoute('/boards', Boards)}
+            {privateRoute('/board/:id', Board, false)}
+            {privateRoute('/changepassword', ChangePassword)}
+            {publicRoute('/login', LogIn)}
+            {publicRoute('/register', Register)}
+            {publicRoute('/forgotpassword', ForgotPassword)}
+            <Route exact path="/welcome" render={() => <Welcome />} />
             <Route
               exact
-              path="/notes"
-              render={props => <Notes {...props} auth={authProps} />}
-            />
-            <Route
-              path="/edit/:id"
-              render={props => <EditForm {...props} auth={authProps} />}
-            />
-            <Route
-              exact
-              path="/"
-              render={props => <NewForm {...props} auth={authProps} />}
-            />
-            <Route
-              exact
-              path="/register"
-              render={props => <Register {...props} auth={authProps} />}
-            />
-            <Route exact path="/welcome" render={props => <Welcome />} />
-            <Route
-              exact
-              path="/forgotpassword"
-              render={props => <ForgotPassword {...props} auth={authProps} />}
-            />
-            <Route
-              exact
-              path="/forgotpasswordverification"
-              render={props => (
-                <ForgotPasswordVerification {...props} auth={authProps} />
-              )}
+              path="/resetpassword"
+              render={props => <ResetPassword {...props} auth={authProps} />}
             />
             <Route
               exact
               path="/changepasswordconfirmation"
-              render={props => <ChangePasswordConfirmation />}
-            />
-            <Route
-              exact
-              path="/login"
-              render={props => <LogIn {...props} auth={authProps} />}
-            />
-            <Route
-              exact
-              path="/newboard"
-              render={props => <NewBoardForm {...props} auth={authProps} />}
-            />
-            <Route
-              exact
-              path="/boards"
-              render={props => <Boards {...props} auth={authProps} />}
-            />
-            <Route
-              path="/board/:id"
-              render={props => <Board {...props} auth={authProps} />}
+              render={() => <ChangePasswordConfirmation />}
             />
             <Redirect from="*" to="/" />
           </Switch>

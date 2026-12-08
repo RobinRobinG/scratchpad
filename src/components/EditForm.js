@@ -3,14 +3,13 @@ import { makeStyles } from '@material-ui/core/styles';
 import { useHistory, useParams } from 'react-router-dom';
 import { Box, Button, Typography } from '@material-ui/core';
 import Validate from './utility/FormValidation';
-import axios from 'axios';
 import Content from './Content';
 import Input from './Input';
 import TextArea from './TextArea';
 import Tags from './Tags';
 import SaveIcon from '@material-ui/icons/Save';
 import DeleteIcon from '@material-ui/icons/Delete';
-const config = require('../config.json');
+import { getNote, updateNote, deleteNote } from '../api';
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -28,7 +27,6 @@ const EditForm = ({ auth }) => {
   const classes = useStyles();
   let history = useHistory();
   let { id } = useParams();
-  const { user } = auth;
 
   const initialState = {
     id,
@@ -47,17 +45,15 @@ const EditForm = ({ auth }) => {
   useEffect(() => {
     const fetchNotes = async () => {
       try {
-        const res = await axios.get(`${config.api.notes.invokeUrl}/products`);
-
-        const noteToUpdate = [...res.data].find(note => note.id === id);
-
+        const noteToUpdate = await getNote(id);
+        if (!noteToUpdate) return history.replace('/notes');
         setNote(noteToUpdate);
       } catch (error) {
-        console.log(`An error has occurred: ${error}`);
+        window.alert(`Something went wrong: ${error.message || error}`);
       }
     };
     fetchNotes();
-  }, [id]);
+  }, [id, history]);
 
   const onEditNoteTitleChange = event => {
     setErrors(initialErrors);
@@ -82,27 +78,15 @@ const EditForm = ({ auth }) => {
       return setErrors({ ...errors, ...error });
     }
 
-    const today = new Date();
-    const created = today.getTime();
-    const username = user ? user.username : null;
     const { body, label, title, boardid } = note;
 
     try {
-      const params = {
-        id,
-        created,
-        body,
-        label,
-        title,
-        username,
-        boardid
-      };
-      await axios.patch(`${config.api.notes.invokeUrl}/products/${id}`, params);
+      await updateNote(id, { title, body, label });
       return boardid
         ? history.push(`/board/${boardid}`)
         : history.push('/notes');
     } catch (error) {
-      console.log(`An error has occurred: ${error}`);
+      window.alert(`Something went wrong: ${error.message || error}`);
     }
   };
 
@@ -110,13 +94,13 @@ const EditForm = ({ auth }) => {
     event.preventDefault();
     const { boardid } = note;
     try {
-      await axios.delete(`${config.api.notes.invokeUrl}/products/${id}`);
+      await deleteNote(id);
 
       return boardid
         ? history.push(`/board/${boardid}`)
         : history.push('/notes');
     } catch (error) {
-      console.log(`An error has occurred: ${error}`);
+      window.alert(`Something went wrong: ${error.message || error}`);
     }
   };
 

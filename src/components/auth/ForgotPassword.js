@@ -1,22 +1,20 @@
 import React, { useState } from 'react';
-import { useHistory } from 'react-router-dom';
 import { Box, Button, Typography } from '@material-ui/core';
 import Content from '../Content';
 import Input from '../Input';
 import Validate from '../utility/FormValidation';
-import { Auth } from 'aws-amplify';
+import { supabase, asError } from '../../supabase';
 import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 
 const ForgotPassword = ({ auth }) => {
-  console.log('forget?');
-  let history = useHistory();
+  const [sent, setSent] = useState(false);
 
   const initialState = {
     email: ''
   };
 
   const initialErrors = {
-    cognito: null,
+    auth: null,
     blankfield: ''
   };
 
@@ -33,20 +31,36 @@ const ForgotPassword = ({ auth }) => {
     }
 
     const { email } = formValues;
-    try {
-      await Auth.forgotPassword(email);
-      return history.push('/forgotpasswordverification');
-    } catch (error) {
-      let err = null;
-      !error.message ? (err = { message: error }) : (err = error);
-      return setErrors({ ...errors, cognito: err });
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      { redirectTo: `${window.location.origin}/resetpassword` }
+    );
+    if (resetError) {
+      return setErrors({ ...errors, auth: asError(resetError) });
     }
+    return setSent(true);
   };
 
   const emailOnChange = event => {
     setErrors(initialErrors);
     setFormValues({ ...formValues, email: event.target.value });
   };
+
+  if (sent) {
+    return (
+      <Content>
+        <Box display="flex" flexDirection="column" alignItems="flex-start">
+          <Typography variant="h5" gutterBottom>
+            Check your email
+          </Typography>
+          <Typography variant="subtitle2" gutterBottom>
+            If an account exists for {formValues.email}, we've sent it a link to
+            set a new password.
+          </Typography>
+        </Box>
+      </Content>
+    );
+  }
 
   return (
     <Content>
@@ -68,9 +82,9 @@ const ForgotPassword = ({ auth }) => {
                 field cannot be blank.
               </Typography>
             )}
-            {errors && errors.cognito && (
+            {errors && errors.auth && (
               <Typography variant="body1" color="error">
-                {errors.cognito.message}
+                {errors.auth.message}
               </Typography>
             )}
           </Box>

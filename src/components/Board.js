@@ -5,10 +5,9 @@ import LoadingSpinner from './LoadingSpinner';
 import Content from './Content';
 import NoteCard from './NoteCard';
 import PageHeader from './PageHeader';
-import axios from 'axios';
 import { makeStyles } from '@material-ui/core/styles';
 import { format } from 'date-fns';
-const config = require('../config.json');
+import { getBoard, listBoardNotes, deleteBoard, deleteNote } from '../api';
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -40,19 +39,17 @@ const Board = ({ auth }) => {
   const handleDeleteOnClick = async event => {
     event.preventDefault();
     try {
-      await axios.delete(
-        `${config.api.board.invokeUrl}/board?id=${board[0].id}&timestamp=${board[0].timestamp}`
-      );
+      await deleteBoard(board[0].id); // its notes are deleted with it
       history.push('/boards');
     } catch (error) {
-      console.log(`An error has occurred: ${error}`);
+      window.alert(`Couldn't delete the board: ${error.message || error}`);
     }
   };
 
   const handleDeleteNote = async (id, event) => {
     event.preventDefault();
     try {
-      await axios.delete(`${config.api.notes.invokeUrl}/products/${id}`);
+      await deleteNote(id);
       const updatedNotes = [...notes].filter(note => note.id !== id);
       setNotes(updatedNotes);
     } catch (error) {
@@ -63,10 +60,9 @@ const Board = ({ auth }) => {
   useEffect(() => {
     const fetchBoard = async () => {
       try {
-        const res = await axios.get(
-          `${config.api.board.invokeUrl}/board/${id}`
-        );
-        setBoard(res.data);
+        const found = await getBoard(id);
+        if (!found) return history.replace('/boards');
+        setBoard([found]);
       } catch (error) {
         console.log(`An error has occurred: ${error}`);
       }
@@ -74,20 +70,17 @@ const Board = ({ auth }) => {
 
     const fetchNotes = async () => {
       try {
-        const { data } = await axios.get(
-          `${config.api.notes.invokeUrl}/board/${id}`
-        );
-        const sortedNotes = sortByDate(data);
+        const sortedNotes = sortByDate(await listBoardNotes(id));
         setNotes(sortedNotes);
-        setOpen(false);
       } catch (error) {
         console.log(`An error has occurred: ${error}`);
       }
+      setOpen(false);
     };
 
     fetchBoard();
     fetchNotes();
-  }, [id]);
+  }, [id, history]);
 
   function renderPageHeader(board) {
     if (board.length <= 0) {
@@ -110,7 +103,7 @@ const Board = ({ auth }) => {
           >
             New note
           </Button>
-          {board.length > 0 && user && board[0].creator === user.username && (
+          {board.length > 0 && (
             <Button
               variant="outlined"
               color="secondary"
@@ -129,8 +122,10 @@ const Board = ({ auth }) => {
               handleDeleteNote={handleDeleteNote}
             />
           ))
-        ) : (
+        ) : open ? (
           <LoadingSpinner open={open} />
+        ) : (
+          <p style={{ marginTop: '1rem', color: 'rgba(0,0,0,.54)' }}>No notes on this board yet.</p>
         )}
       </Content>
     </Fragment>

@@ -83,7 +83,7 @@ function getSubheader(classes, label) {
 function NoteCard({ note, handleDeleteNote, user }) {
   const classes = useStyles();
   let history = useHistory();
-  const { title, body, id, label, created, username } = note;
+  const { title, body, id, label, created } = note;
   const date = format(new Date(created), 'MMMM dd, yyyy h:mm aaaa');
 
   const handleNoteEditOnClick = event => {
@@ -91,26 +91,23 @@ function NoteCard({ note, handleDeleteNote, user }) {
     history.push(`/edit/${id}`);
   };
 
-  const displayName = username ? username : 'Mysterious stranger';
+  const displayName = user ? user.username : 'Me';
   const avatarLabel = displayName.charAt(0).toUpperCase();
 
   function renderCardAction() {
-    if ((user && username === user.username) || username === null) {
-      return (
-        <Fragment>
-          <IconButton aria-label="edit" onClick={handleNoteEditOnClick}>
-            <EditIcon />
-          </IconButton>
-          <IconButton
-            aria-label="delete"
-            onClick={event => handleDeleteNote(id, event)}
-          >
-            <DeleteIcon />
-          </IconButton>
-        </Fragment>
-      );
-    }
-    return <Box className={classes.box}></Box>;
+    return (
+      <Fragment>
+        <IconButton aria-label="edit" onClick={handleNoteEditOnClick}>
+          <EditIcon />
+        </IconButton>
+        <IconButton
+          aria-label="delete"
+          onClick={event => handleDeleteNote(id, event)}
+        >
+          <DeleteIcon />
+        </IconButton>
+      </Fragment>
+    );
   }
 
   return (

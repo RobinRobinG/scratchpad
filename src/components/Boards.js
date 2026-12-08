@@ -4,11 +4,10 @@ import Content from './Content';
 import LoadingSpinner from './LoadingSpinner';
 import { Card, CardHeader, IconButton, Box, Button } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
-import axios from 'axios';
 import { format } from 'date-fns';
 import ArrowForwardIcon from '@material-ui/icons/ArrowForward';
 import PageHeader from './PageHeader';
-const config = require('../config.json');
+import { listBoards } from '../api';
 
 const useStyles = makeStyles(theme => ({
   root: {
@@ -24,9 +23,6 @@ const Boards = ({ auth }) => {
   const classes = useStyles();
   const [boards, setBoards] = useState([]);
   const [open, setOpen] = React.useState(true);
-  const {
-    user: { username }
-  } = auth;
 
   const handleNewBoardOnClick = event => {
     history.push('/newboard');
@@ -35,17 +31,15 @@ const Boards = ({ auth }) => {
   useEffect(() => {
     const fetchBoards = async () => {
       try {
-        const { data } = await axios.get(`${config.api.board.invokeUrl}/board`);
-        const filteredData = data.filter(board => board.creator === username);
-        setBoards(filteredData);
-        setOpen(false);
+        setBoards(await listBoards());
       } catch (error) {
         console.log(`An error has occurred: ${error}`);
       }
+      setOpen(false);
     };
 
     fetchBoards();
-  }, [username]);
+  }, []);
 
   return (
     <Fragment>
@@ -93,8 +87,10 @@ const Boards = ({ auth }) => {
               </Card>
             );
           })
-        ) : (
+        ) : open ? (
           <LoadingSpinner open={open} />
+        ) : (
+          <p style={{ color: 'rgba(0,0,0,.54)' }}>No boards yet. A board groups related notes together.</p>
         )}
       </Content>
     </Fragment>

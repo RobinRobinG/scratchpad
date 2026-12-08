@@ -4,10 +4,10 @@ import { Box, Button, Link, Typography } from '@material-ui/core';
 import Content from '../Content';
 import Input from '../Input';
 import Validate from '../utility/FormValidation';
-import { Auth } from 'aws-amplify';
+import { supabase, toAppUser, asError } from '../../supabase';
 import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 
-const Register = () => {
+const Register = ({ auth }) => {
   let history = useHistory();
 
   const initialState = {
@@ -18,7 +18,7 @@ const Register = () => {
   };
 
   const initialErrors = {
-    cognito: null,
+    auth: null,
     blankfield: '',
     passwordmatch: false
   };
@@ -36,22 +36,23 @@ const Register = () => {
     }
 
     const { username, email, password } = formValues;
-    try {
-      await Auth.signUp({
-        username,
-        password,
-        attributes: {
-          email
-        }
-      });
-
-      return history.push('/welcome');
-    } catch (error) {
-      let err = null;
-      !error.message ? (err = { message: error }) : (err = error);
-
-      return setErrors({ ...errors, cognito: err });
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { username: username.trim() },
+        emailRedirectTo: `${window.location.origin}/login`
+      }
+    });
+    if (signUpError) {
+      return setErrors({ ...errors, auth: asError(signUpError) });
     }
+    // With email confirmation turned off in Supabase you're signed in at once.
+    if (data.session) {
+      auth.setUser(toAppUser(data.user));
+      return history.push('/');
+    }
+    return history.push('/welcome');
   };
 
   const usernameOnChange = event => {
@@ -90,9 +91,9 @@ const Register = () => {
                 field cannot be blank.
               </Typography>
             )}
-            {errors && errors.cognito && (
+            {errors && errors.auth && (
               <Typography variant="body1" color="error">
-                {errors.cognito.message}
+                {errors.auth.message}
               </Typography>
             )}
             {errors && errors.passwordmatch === true && (

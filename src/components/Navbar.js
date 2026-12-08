@@ -10,7 +10,7 @@ import {
   Typography,
   IconButton
 } from '@material-ui/core';
-import { Auth } from 'aws-amplify';
+import { supabase } from '../supabase';
 import AccountCircle from '@material-ui/icons/AccountCircle';
 
 const useStyles = makeStyles(theme => ({
@@ -54,7 +54,7 @@ function Navbar({ auth }) {
   const classes = useStyles();
   const { pathname } = useLocation();
   const history = useHistory();
-  const { isAuthenticated, setIsAuthenticated, setUser, setBoardId } = auth;
+  const { isAuthenticated, user, setUser, setBoardId } = auth;
   const [anchorEl, setAnchorEl] = useState(null);
   const isMenuOpen = Boolean(anchorEl);
 
@@ -82,13 +82,17 @@ function Navbar({ auth }) {
     setAnchorEl(null);
   };
 
+  const handleChangePasswordOnClick = event => {
+    history.push('/changepassword');
+    setAnchorEl(null);
+  };
+
   const handleLogOutOnClick = async event => {
     event.preventDefault();
     try {
-      await Auth.signOut();
-      setIsAuthenticated(false);
-      history.push('/');
+      await supabase.auth.signOut();
       setUser(null);
+      history.push('/login');
     } catch (error) {
       console.log(error.message);
     }
@@ -114,6 +118,9 @@ function Navbar({ auth }) {
       {isAuthenticated && pathname !== '/boards' && (
         <MenuItem onClick={handleBoardsOnClick}>Boards</MenuItem>
       )}
+      {isAuthenticated && pathname !== '/changepassword' && (
+        <MenuItem onClick={handleChangePasswordOnClick}>Change password</MenuItem>
+      )}
       {isAuthenticated && (
         <MenuItem onClick={handleLogOutOnClick}>Logout</MenuItem>
       )}
@@ -130,11 +137,11 @@ function Navbar({ auth }) {
             </span>{' '}
             Scratchpad
           </Typography>
-          {renderNewNoteButton(pathname, history, setBoardId)}
-          {renderAllButton(pathname, history)}
+          {isAuthenticated && renderNewNoteButton(pathname, history, setBoardId)}
+          {isAuthenticated && renderAllButton(pathname, history)}
           <IconButton
             edge="end"
-            aria-label="user login and register"
+            aria-label={isAuthenticated ? `Account menu for ${user.username}` : 'Log in or register'}
             aria-controls="user login and register"
             aria-haspopup="true"
             onClick={handleProfileMenuOpen}

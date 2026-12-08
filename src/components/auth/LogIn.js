@@ -1,22 +1,23 @@
 import React, { useState } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import { Box, Button, Link, Typography } from '@material-ui/core';
 import Content from '../Content';
 import Input from '../Input';
 import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 import Validate from '../utility/FormValidation';
-import { Auth } from 'aws-amplify';
+import { supabase, toAppUser, asError } from '../../supabase';
 
 const LogIn = ({ auth }) => {
   let history = useHistory();
+  const location = useLocation();
 
   const initialState = {
-    username: '',
+    email: '',
     password: ''
   };
 
   const initialErrors = {
-    cognito: null,
+    auth: null,
     blankfield: ''
   };
 
@@ -32,23 +33,23 @@ const LogIn = ({ auth }) => {
       return setErrors({ ...errors, ...error });
     }
 
-    const { username, password } = formValues;
-    const { setIsAuthenticated, setUser } = auth;
-    try {
-      const signedInUser = await Auth.signIn(username, password);
-      setIsAuthenticated(true);
-      setUser(signedInUser);
-      return history.push('/');
-    } catch (error) {
-      let err = null;
-      !error.message ? (err = { message: error }) : (err = error);
-      return setErrors({ ...errors, cognito: err });
+    const { email, password } = formValues;
+    const { setUser } = auth;
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password
+    });
+    if (signInError) {
+      return setErrors({ ...errors, auth: asError(signInError) });
     }
+    setUser(toAppUser(data.user));
+    const from = location.state && location.state.from;
+    return history.push(from ? from.pathname : '/notes');
   };
 
-  const usernameOnChange = event => {
+  const emailOnChange = event => {
     setErrors(initialErrors);
-    setFormValues({ ...formValues, username: event.target.value });
+    setFormValues({ ...formValues, email: event.target.value });
   };
 
   const passwordOnChange = event => {
@@ -72,18 +73,18 @@ const LogIn = ({ auth }) => {
                 field cannot be blank.
               </Typography>
             )}
-            {errors && errors.cognito && (
+            {errors && errors.auth && (
               <Typography variant="body1" color="error">
-                {errors.cognito.message}
+                {errors.auth.message}
               </Typography>
             )}
           </Box>
           <Input
-            label="Username or Email"
-            type="text"
-            id="username"
-            value={formValues.username}
-            onChange={usernameOnChange}
+            label="Email"
+            type="email"
+            id="email"
+            value={formValues.email}
+            onChange={emailOnChange}
           />
           <Input
             label="Password"

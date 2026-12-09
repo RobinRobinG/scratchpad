@@ -1,54 +1,69 @@
 import React, { useState } from 'react';
 import { makeStyles } from '@material-ui/core/styles';
-import { useLocation, useHistory } from 'react-router-dom';
-import {
-  Menu,
-  MenuItem,
-  AppBar,
-  Button,
-  Toolbar,
-  Typography,
-  IconButton
-} from '@material-ui/core';
+import { useLocation, useHistory, Link as RouterLink } from 'react-router-dom';
+import { Menu, MenuItem, AppBar, Button, Toolbar, IconButton, Divider, Typography } from '@material-ui/core';
+import AddIcon from '@material-ui/icons/Add';
 import { supabase } from '../supabase';
-import AccountCircle from '@material-ui/icons/AccountCircle';
+import { tokens, highlighter } from '../theme';
 
 const useStyles = makeStyles(theme => ({
-  grow: {
-    flexGrow: 1
-  }
+  bar: {
+    borderBottom: `1px solid ${tokens.rule}`,
+    backdropFilter: 'blur(6px)'
+  },
+  toolbar: {
+    width: '100%',
+    maxWidth: 1180,
+    margin: '0 auto',
+    padding: '0 20px',
+    minHeight: 60,
+    gap: '4px'
+  },
+  wordmark: {
+    fontWeight: 700,
+    fontSize: 20,
+    letterSpacing: '-0.02em',
+    color: tokens.graphite,
+    textDecoration: 'none',
+    marginRight: 'auto',
+    padding: '0 2px',
+    ...highlighter(tokens.highlight)
+  },
+  link: {
+    color: tokens.pencil,
+    fontWeight: 600,
+    padding: '6px 10px',
+    minWidth: 0,
+    '&:hover': { color: tokens.graphite, backgroundColor: 'transparent' }
+  },
+  active: {
+    color: tokens.graphite,
+    '& .MuiButton-label': highlighter(tokens.highlight)
+  },
+  newNote: {
+    marginLeft: 8,
+    [theme.breakpoints.down('xs')]: {
+      minWidth: 40,
+      padding: 8,
+      '& .MuiButton-startIcon': { margin: 0 }
+    }
+  },
+  newNoteText: { [theme.breakpoints.down('xs')]: { display: 'none' } },
+  avatar: {
+    marginLeft: 6,
+    width: 36,
+    height: 36,
+    borderRadius: '50%',
+    border: `1px solid ${tokens.rule}`,
+    background: tokens.sheet,
+    color: tokens.graphite,
+    fontWeight: 700,
+    fontSize: 15,
+    padding: 0
+  },
+  menuHead: { padding: '8px 16px 10px', maxWidth: 260 },
+  email: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 }));
-
-function renderNewNoteButton(pathname, history, setBoardId) {
-  if (pathname !== '/') {
-    return (
-      <Button
-        color="primary"
-        size="small"
-        onClick={() => {
-          setBoardId(null);
-          history.push('/');
-        }}
-      >
-        New note
-      </Button>
-    );
-  }
-}
-
-function renderAllButton(pathname, history) {
-  if (pathname !== '/notes') {
-    return (
-      <Button
-        color="primary"
-        size="small"
-        onClick={() => history.push('/notes')}
-      >
-        Notes
-      </Button>
-    );
-  }
-}
 
 function Navbar({ auth }) {
   const classes = useStyles();
@@ -56,103 +71,99 @@ function Navbar({ auth }) {
   const history = useHistory();
   const { isAuthenticated, user, setUser, setBoardId } = auth;
   const [anchorEl, setAnchorEl] = useState(null);
-  const isMenuOpen = Boolean(anchorEl);
 
-  const handleMenuClose = () => {
+  const go = (path, clearBoard) => {
+    if (clearBoard) setBoardId(null);
     setAnchorEl(null);
+    history.push(path);
   };
 
-  const handleProfileMenuOpen = event => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleLogInOnClick = event => {
+  const handleLogOut = async () => {
+    setAnchorEl(null);
+    await supabase.auth.signOut();
+    setUser(null);
     history.push('/login');
-    setAnchorEl(null);
   };
 
-  const handleRegisterOnClick = event => {
-    history.push('/register');
-    setAnchorEl(null);
-  };
-
-  const handleBoardsOnClick = event => {
-    setBoardId(null);
-    history.push('/boards');
-    setAnchorEl(null);
-  };
-
-  const handleChangePasswordOnClick = event => {
-    history.push('/changepassword');
-    setAnchorEl(null);
-  };
-
-  const handleLogOutOnClick = async event => {
-    event.preventDefault();
-    try {
-      await supabase.auth.signOut();
-      setUser(null);
-      history.push('/login');
-    } catch (error) {
-      console.log(error.message);
-    }
-    setAnchorEl(null);
-  };
-
-  const renderMenu = (
-    <Menu
-      anchorEl={anchorEl}
-      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      id="user login and register"
-      keepMounted
-      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      open={isMenuOpen}
-      onClose={handleMenuClose}
-    >
-      {!isAuthenticated && pathname !== '/login' && (
-        <MenuItem onClick={handleLogInOnClick}>Login</MenuItem>
-      )}
-      {!isAuthenticated && pathname !== '/register' && (
-        <MenuItem onClick={handleRegisterOnClick}>Register</MenuItem>
-      )}
-      {isAuthenticated && pathname !== '/boards' && (
-        <MenuItem onClick={handleBoardsOnClick}>Boards</MenuItem>
-      )}
-      {isAuthenticated && pathname !== '/changepassword' && (
-        <MenuItem onClick={handleChangePasswordOnClick}>Change password</MenuItem>
-      )}
-      {isAuthenticated && (
-        <MenuItem onClick={handleLogOutOnClick}>Logout</MenuItem>
-      )}
-    </Menu>
-  );
+  const isNotes = pathname === '/notes' || pathname.startsWith('/edit');
+  const isBoards = pathname.startsWith('/board');
 
   return (
-    <div className={classes.grow}>
-      <AppBar position="sticky" color="default">
-        <Toolbar variant="dense">
-          <Typography variant="h6" color="primary" className={classes.grow}>
-            <span role="img" aria-label="note-book">
-              🗒
-            </span>{' '}
-            Scratchpad
-          </Typography>
-          {isAuthenticated && renderNewNoteButton(pathname, history, setBoardId)}
-          {isAuthenticated && renderAllButton(pathname, history)}
-          <IconButton
-            edge="end"
-            aria-label={isAuthenticated ? `Account menu for ${user.username}` : 'Log in or register'}
-            aria-controls="user login and register"
-            aria-haspopup="true"
-            onClick={handleProfileMenuOpen}
-            color="primary"
-          >
-            <AccountCircle />
-          </IconButton>
-        </Toolbar>
-      </AppBar>
-      {renderMenu}
-    </div>
+    <AppBar position="sticky" color="default" elevation={0} className={classes.bar}>
+      <Toolbar className={classes.toolbar} disableGutters>
+        <RouterLink to={isAuthenticated ? '/notes' : '/login'} className={classes.wordmark}>
+          Scratchpad
+        </RouterLink>
+
+        {isAuthenticated ? (
+          <>
+            <Button
+              className={`${classes.link} ${isNotes ? classes.active : ''}`}
+              onClick={() => go('/notes')}
+              aria-current={isNotes ? 'page' : undefined}
+            >
+              Notes
+            </Button>
+            <Button
+              className={`${classes.link} ${isBoards ? classes.active : ''}`}
+              onClick={() => go('/boards', true)}
+              aria-current={isBoards ? 'page' : undefined}
+            >
+              Boards
+            </Button>
+            {pathname !== '/' && (
+              <Button
+                variant="contained"
+                color="primary"
+                className={classes.newNote}
+                startIcon={<AddIcon />}
+                onClick={() => go('/', true)}
+                aria-label="New note"
+              >
+                <span className={classes.newNoteText}>New note</span>
+              </Button>
+            )}
+            <IconButton
+              className={classes.avatar}
+              aria-label={`Account menu for ${user.username}`}
+              aria-controls="account-menu"
+              aria-haspopup="true"
+              onClick={e => setAnchorEl(e.currentTarget)}
+            >
+              {user.username.charAt(0).toUpperCase()}
+            </IconButton>
+            <Menu
+              id="account-menu"
+              anchorEl={anchorEl}
+              getContentAnchorEl={null}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+              transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+              open={Boolean(anchorEl)}
+              onClose={() => setAnchorEl(null)}
+            >
+              <div className={classes.menuHead}>
+                <Typography variant="h6" component="p">{user.username}</Typography>
+                <Typography variant="subtitle1" component="p" className={classes.email}>{user.email}</Typography>
+              </div>
+              <Divider />
+              <MenuItem onClick={() => go('/changepassword')}>Change password</MenuItem>
+              <MenuItem onClick={handleLogOut}>Log out</MenuItem>
+            </Menu>
+          </>
+        ) : (
+          <>
+            {pathname !== '/login' && (
+              <Button className={classes.link} onClick={() => go('/login')}>Log in</Button>
+            )}
+            {pathname !== '/register' && (
+              <Button variant="contained" color="primary" onClick={() => go('/register')}>
+                Sign up
+              </Button>
+            )}
+          </>
+        )}
+      </Toolbar>
+    </AppBar>
   );
 }
 

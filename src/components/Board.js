@@ -1,131 +1,96 @@
 import React, { useState, useEffect, Fragment } from 'react';
-import { useParams, useHistory } from 'react-router-dom';
-import { Box, Button } from '@material-ui/core';
+import { useParams, useHistory, Link as RouterLink } from 'react-router-dom';
+import { Button, Link } from '@material-ui/core';
+import AddIcon from '@material-ui/icons/Add';
+import { format } from 'date-fns';
 import LoadingSpinner from './LoadingSpinner';
 import Content from './Content';
 import NoteCard from './NoteCard';
 import PageHeader from './PageHeader';
-import { makeStyles } from '@material-ui/core/styles';
-import { format } from 'date-fns';
+import { NoteWall, EmptySheet } from './NoteGrid';
 import { getBoard, listBoardNotes, deleteBoard, deleteNote } from '../api';
 
-const useStyles = makeStyles(theme => ({
-  root: {
-    '& > *': {
-      marginRight: theme.spacing(1)
-    }
-  }
-}));
-
-function sortByDate(notes) {
-  return notes.sort((a, b) => b.created - a.created);
-}
+const sortByDate = notes => [...notes].sort((a, b) => b.created - a.created);
 
 const Board = ({ auth }) => {
-  const classes = useStyles();
-  let history = useHistory();
-  let { id } = useParams();
+  const history = useHistory();
+  const { id } = useParams();
   const [notes, setNotes] = useState([]);
-  const [open, setOpen] = React.useState(true);
-  const [board, setBoard] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [board, setBoard] = useState(null);
   const { user, setBoardId } = auth;
 
-  const handleAddNewOnClick = event => {
-    event.preventDefault();
+  const addNote = () => {
     setBoardId(id);
     history.push('/');
   };
 
-  const handleDeleteOnClick = async event => {
-    event.preventDefault();
+  const removeBoard = async () => {
+    const n = notes.length;
+    const msg = `Delete the board "${board.title}"${n ? ` and its ${n} note${n === 1 ? '' : 's'}` : ''}? This can't be undone.`;
+    if (!window.confirm(msg)) return;
     try {
-      await deleteBoard(board[0].id); // its notes are deleted with it
+      await deleteBoard(board.id); // its notes are deleted with it
       history.push('/boards');
     } catch (error) {
       window.alert(`Couldn't delete the board: ${error.message || error}`);
     }
   };
 
-  const handleDeleteNote = async (id, event) => {
-    event.preventDefault();
+  const handleDeleteNote = async noteId => {
     try {
-      await deleteNote(id);
-      const updatedNotes = [...notes].filter(note => note.id !== id);
-      setNotes(updatedNotes);
+      await deleteNote(noteId);
+      setNotes(current => current.filter(note => note.id !== noteId));
     } catch (error) {
-      console.log(`An error has occurred: ${error}`);
+      window.alert(`Couldn't delete the note: ${error.message || error}`);
     }
   };
 
   useEffect(() => {
-    const fetchBoard = async () => {
-      try {
-        const found = await getBoard(id);
-        if (!found) return history.replace('/boards');
-        setBoard([found]);
-      } catch (error) {
-        console.log(`An error has occurred: ${error}`);
-      }
-    };
-
-    const fetchNotes = async () => {
-      try {
-        const sortedNotes = sortByDate(await listBoardNotes(id));
-        setNotes(sortedNotes);
-      } catch (error) {
-        console.log(`An error has occurred: ${error}`);
-      }
-      setOpen(false);
-    };
-
-    fetchBoard();
-    fetchNotes();
+    getBoard(id)
+      .then(found => (found ? setBoard(found) : history.replace('/boards')))
+      .catch(() => history.replace('/boards'));
+    listBoardNotes(id)
+      .then(data => setNotes(sortByDate(data)))
+      .catch(() => setNotes([]))
+      .finally(() => setLoading(false));
   }, [id, history]);
-
-  function renderPageHeader(board) {
-    if (board.length <= 0) {
-      return null;
-    }
-    const { title, timestamp } = board[0];
-    const subTitle = format(new Date(timestamp), 'MMMM dd, yyyy h:mm aaaa');
-    return <PageHeader title={title} subTitle={subTitle} />;
-  }
 
   return (
     <Fragment>
-      {renderPageHeader(board)}
-      <Content>
-        <Box className={classes.root}>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleAddNewOnClick}
-          >
-            New note
+      {board && (
+        <PageHeader
+          wide
+          title={board.title}
+          subTitle={
+            <>
+              <Link component={RouterLink} to="/boards">Boards</Link>
+              {` / started ${format(new Date(board.timestamp), 'MMM d, yyyy')} / ${notes.length} note${notes.length === 1 ? '' : 's'}`}
+            </>
+          }
+        >
+          <Button variant="outlined" onClick={removeBoard}>Delete board</Button>
+          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={addNote}>
+            Add note
           </Button>
-          {board.length > 0 && (
-            <Button
-              variant="outlined"
-              color="secondary"
-              onClick={handleDeleteOnClick}
-            >
-              Delete board
-            </Button>
-          )}
-        </Box>
-        {notes && notes.length > 0 ? (
-          notes.map(note => (
-            <NoteCard
-              note={note}
-              key={note.id}
-              user={user}
-              handleDeleteNote={handleDeleteNote}
-            />
-          ))
-        ) : open ? (
-          <LoadingSpinner open={open} />
+        </PageHeader>
+      )}
+      <Content wide>
+        {loading ? (
+          <LoadingSpinner open />
+        ) : notes.length === 0 ? (
+          <EmptySheet
+            title="This board is empty"
+            text="Notes you add here stay on this board, apart from your main notes."
+            action="Add a note"
+            onAction={addNote}
+          />
         ) : (
-          <p style={{ marginTop: '1rem', color: 'rgba(0,0,0,.54)' }}>No notes on this board yet.</p>
+          <NoteWall>
+            {notes.map(note => (
+              <NoteCard note={note} key={note.id} user={user} handleDeleteNote={handleDeleteNote} />
+            ))}
+          </NoteWall>
         )}
       </Content>
     </Fragment>

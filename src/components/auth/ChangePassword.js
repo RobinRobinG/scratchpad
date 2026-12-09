@@ -3,7 +3,6 @@ import { useHistory } from 'react-router-dom';
 import { Box, Button, Link, Typography } from '@material-ui/core';
 import Content from '../Content';
 import Input from '../Input';
-import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 import Validate from '../utility/FormValidation';
 import { supabase, asError } from '../../supabase';
 
@@ -64,13 +63,13 @@ const ChangePassword = ({ auth }) => {
   };
 
   return (
-    <Content>
+    <Content sheet>
       <form onSubmit={handleSubmit}>
         <Box display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="h5" gutterBottom>
-            Change Password
+            Change password
           </Typography>
-          <Box style={{ height: '2rem' }}>
+          <Box style={{ minHeight: '0.5rem' }} role="alert">
             {errors && errors.blankfield && (
               <Typography variant="body1" color="error">
                 {errors.blankfield.charAt(0).toUpperCase() +
@@ -90,36 +89,36 @@ const ChangePassword = ({ auth }) => {
             )}
           </Box>
           <Input
-            label="Old Password"
+            label="Current password"
             type="password"
             id="oldpassword"
             value={formValues.oldpassword}
             onChange={oldPasswordOnChange}
           />
           <Input
-            label="New Password"
+            label="New password"
             type="password"
             value={formValues.newpassword}
             onChange={newPasswordOnChange}
           />
           <Input
-            label="Confirm Password"
+            label="Confirm password"
             type="password"
             value={formValues.confirmpassword}
             onChange={confirmPasswordOnChange}
           />
           <Typography gutterBottom>
-            <Link href="/forgotpassword">Forgot password?</Link>
+            <Link href="/forgotpassword">Forgot your password?</Link>
           </Typography>
-          <Box alignSelf="flex-end">
+          <Box alignSelf="stretch" mt={2}>
             <Button
               variant="contained"
               color="primary"
               size="large"
+              fullWidth
               type="submit"
-              startIcon={<AccountCircleIcon />}
             >
-              Change Password
+              Change password
             </Button>
           </Box>
         </Box>

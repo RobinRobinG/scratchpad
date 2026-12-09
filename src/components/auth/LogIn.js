@@ -3,7 +3,6 @@ import { useHistory, useLocation } from 'react-router-dom';
 import { Box, Button, Link, Typography } from '@material-ui/core';
 import Content from '../Content';
 import Input from '../Input';
-import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 import Validate from '../utility/FormValidation';
 import { supabase, toAppUser, asError } from '../../supabase';
 
@@ -58,13 +57,13 @@ const LogIn = ({ auth }) => {
   };
 
   return (
-    <Content>
+    <Content sheet>
       <form onSubmit={handleSubmit}>
         <Box display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="h5" gutterBottom>
-            Login
+            Log in
           </Typography>
-          <Box style={{ height: '2rem' }}>
+          <Box style={{ minHeight: '0.5rem' }} role="alert">
             {errors && errors.blankfield && (
               <Typography variant="body1" color="error">
                 {errors.blankfield.charAt(0).toUpperCase() +
@@ -93,20 +92,20 @@ const LogIn = ({ auth }) => {
             onChange={passwordOnChange}
           />
           <Typography gutterBottom>
-            <Link href="/register">Don't have an account?</Link>
+            <Link href="/register">No account yet? Sign up</Link>
           </Typography>
           <Typography gutterBottom>
-            <Link href="/forgotpassword">Forgot password?</Link>
+            <Link href="/forgotpassword">Forgot your password?</Link>
           </Typography>
-          <Box alignSelf="flex-end">
+          <Box alignSelf="stretch" mt={2}>
             <Button
               variant="contained"
               color="primary"
               size="large"
+              fullWidth
               type="submit"
-              startIcon={<AccountCircleIcon />}
             >
-              Log In
+              Log in
             </Button>
           </Box>
         </Box>

@@ -4,7 +4,6 @@ import { Box, Button, Typography } from '@material-ui/core';
 import Validate from './utility/FormValidation';
 import Content from './Content';
 import Input from './Input';
-import SaveIcon from '@material-ui/icons/Save';
 import { createBoard } from '../api';
 
 const NewBoardForm = ({ auth }) => {
@@ -44,9 +43,15 @@ const NewBoardForm = ({ auth }) => {
   };
 
   return (
-    <Content>
+    <Content sheet>
       <form onSubmit={handleAddBoardOnSubmit}>
-        <Box style={{ height: '2rem' }}>
+        <Typography variant="h5" gutterBottom>
+          New board
+        </Typography>
+        <Typography variant="body2" color="textSecondary">
+          Name the project or topic. You can add notes to it next.
+        </Typography>
+        <Box style={{ minHeight: '0.5rem' }} role="alert">
           {errors && errors.blankfield && (
             <Typography variant="body1" color="error">
               {errors.blankfield.charAt(0).toUpperCase() +
@@ -56,9 +61,9 @@ const NewBoardForm = ({ auth }) => {
             </Typography>
           )}
         </Box>
-        <Box display="flex" flexDirection="column" alignItems="flex-end">
+        <Box display="flex" flexDirection="column" alignItems="stretch">
           <Input
-            label="Title"
+            label="Board name"
             type="text"
             value={newEntry.title}
             onChange={onAddBoardTitleChange}
@@ -67,10 +72,10 @@ const NewBoardForm = ({ auth }) => {
             variant="contained"
             color="primary"
             size="large"
+              fullWidth
             type="submit"
-            startIcon={<SaveIcon />}
           >
-            Save
+            Create board
           </Button>
         </Box>
       </form>

@@ -4,10 +4,10 @@ import Content from '../Content';
 
 const Welcome = () => {
   return (
-    <Content>
+    <Content sheet>
       <Box display="flex" flexDirection="column" alignItems="flex-start">
         <Typography variant="h5" gutterBottom>
-          Welcome!
+          Check your email
         </Typography>
         <Typography variant="subtitle2" gutterBottom>
           You have successfully registered a new account. We've sent you a

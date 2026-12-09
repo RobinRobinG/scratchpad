@@ -5,7 +5,6 @@ import Content from '../Content';
 import Input from '../Input';
 import Validate from '../utility/FormValidation';
 import { supabase, asError } from '../../supabase';
-import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 
 // Opened from the "reset your password" email. Supabase signs the visitor in
 // from that link, so here they only need to choose a new password.
@@ -41,7 +40,7 @@ const ResetPassword = ({ auth }) => {
 
   if (!auth.isAuthenticated) {
     return (
-      <Content>
+      <Content sheet>
         <Box display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="h5" gutterBottom>
             Set new password
@@ -56,13 +55,13 @@ const ResetPassword = ({ auth }) => {
   }
 
   return (
-    <Content>
+    <Content sheet>
       <form onSubmit={handleSubmit}>
         <Box display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="h5" gutterBottom>
             Set new password
           </Typography>
-          <Box style={{ height: '2rem' }}>
+          <Box style={{ minHeight: '0.5rem' }} role="alert">
             {errors.blankfield && (
               <Typography variant="body1" color="error">
                 Please fill in both password fields.
@@ -80,26 +79,26 @@ const ResetPassword = ({ auth }) => {
             )}
           </Box>
           <Input
-            label="New Password"
+            label="New password"
             type="password"
             id="newpassword"
             value={formValues.newpassword}
             onChange={onChange('newpassword')}
           />
           <Input
-            label="Confirm Password"
+            label="Confirm password"
             type="password"
             id="confirmpassword"
             value={formValues.confirmpassword}
             onChange={onChange('confirmpassword')}
           />
-          <Box alignSelf="flex-end">
+          <Box alignSelf="stretch" mt={2}>
             <Button
               variant="contained"
               color="primary"
               size="large"
+              fullWidth
               type="submit"
-              startIcon={<AccountCircleIcon />}
             >
               Save password
             </Button>

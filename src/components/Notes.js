@@ -1,84 +1,81 @@
 import React, { useState, useEffect, Fragment } from 'react';
+import { useHistory } from 'react-router-dom';
 import Content from './Content';
 import NoteCard from './NoteCard';
 import PageHeader from './PageHeader';
 import Chips from './Chips';
 import LoadingSpinner from './LoadingSpinner';
-import { Typography } from '@material-ui/core';
+import { NoteWall, EmptySheet } from './NoteGrid';
 import { listNotes, deleteNote } from '../api';
 
-function sortByDate(notes) {
-  return notes.sort((a, b) => b.created - a.created);
-}
+const sortByDate = notes => [...notes].sort((a, b) => b.created - a.created);
+const TAGS = ['All', 'Work', 'Personal'];
 
 const Notes = ({ auth }) => {
+  const history = useHistory();
   const [notes, setNotes] = useState([]);
-  const [filteredNotes, setFilteredNotes] = useState([]);
-  const [open, setOpen] = React.useState(true);
+  const [filter, setFilter] = useState('All');
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
-  const { user } = auth;
+  const { user, setBoardId } = auth;
 
-  const chipsOnClick = (event, tag) => {
-    event.preventDefault();
-
-    if (tag === 'All') {
-      setFilteredNotes(notes);
-    } else {
-      setFilteredNotes([...notes].filter(note => note.label.includes(tag)));
-    }
-  };
-
-  const handleDeleteNote = async (id, event) => {
-    event.preventDefault();
+  const handleDeleteNote = async id => {
     try {
       await deleteNote(id);
-      const updatedNotes = [...notes].filter(note => note.id !== id);
-      const sortedNotes = sortByDate(updatedNotes);
-      setNotes(sortedNotes);
-      setFilteredNotes(sortedNotes);
+      setNotes(current => current.filter(note => note.id !== id));
     } catch (error) {
-      console.log(`An error has occurred: ${error}`);
+      window.alert(`Couldn't delete the note: ${error.message || error}`);
     }
   };
 
   useEffect(() => {
-    const fetchNotes = async () => {
-      try {
-        const sortedNotes = sortByDate(await listNotes());
-        setNotes(sortedNotes);
-        setFilteredNotes(sortedNotes);
-        setOpen(false);
-      } catch (error) {
-        setLoadError(error.message || String(error));
-        setOpen(false);
-      }
-    };
-
-    fetchNotes();
+    listNotes()
+      .then(data => setNotes(sortByDate(data)))
+      .catch(error => setLoadError(error.message || String(error)))
+      .finally(() => setLoading(false));
   }, []);
 
-  const tags = ['All', 'Work', 'Personal'];
+  const shown = filter === 'All' ? notes : notes.filter(note => note.label.includes(filter));
+  const counts = {
+    All: notes.length,
+    Work: notes.filter(n => n.label.includes('Work')).length,
+    Personal: notes.filter(n => n.label.includes('Personal')).length
+  };
+  const newNote = () => {
+    setBoardId(null);
+    history.push('/');
+  };
 
   return (
     <Fragment>
-      <PageHeader title="Notes" subTitle="Add a note!" />
-      <Content>
-        <Chips tags={tags} handleClick={chipsOnClick} />
-        {filteredNotes && notes.length > 0 ? (
-          filteredNotes.map(note => (
-            <NoteCard
-              note={note}
-              key={note.id}
-              handleDeleteNote={handleDeleteNote}
-              user={user}
-            />
-          ))
-        ) : open ? (
-          <LoadingSpinner open={open} />
+      <PageHeader
+        wide
+        title="Notes"
+        subTitle={loading ? '' : `${notes.length} note${notes.length === 1 ? '' : 's'}, newest first`}
+      />
+      <Content wide>
+        {notes.length > 0 && (
+          <Chips tags={TAGS} active={filter} counts={counts} handleClick={(e, tag) => setFilter(tag)} />
+        )}
+        {loading ? (
+          <LoadingSpinner open />
+        ) : loadError ? (
+          <EmptySheet error title="Your notes didn't load" text={`${loadError}. Reload the page to try again.`} />
+        ) : notes.length === 0 ? (
+          <EmptySheet
+            title="Nothing here yet"
+            text="Notes you write show up here, newest first."
+            action="Write a note"
+            onAction={newNote}
+          />
+        ) : shown.length === 0 ? (
+          <EmptySheet title={`No ${filter} notes`} text="Add the label when you write or edit a note." />
         ) : (
-          <Typography variant="body1" color={loadError ? 'error' : 'textSecondary'} style={{ marginTop: '1rem' }}>
-            {loadError ? `Couldn't load your notes: ${loadError}` : 'No notes yet. Use "New note" to write your first one.'}
-          </Typography>
+          <NoteWall>
+            {shown.map(note => (
+              <NoteCard note={note} key={note.id} handleDeleteNote={handleDeleteNote} user={user} />
+            ))}
+          </NoteWall>
         )}
       </Content>
     </Fragment>

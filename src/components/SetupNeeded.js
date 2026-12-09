@@ -4,7 +4,7 @@ import Content from './Content';
 
 // Shown when the Supabase keys are missing, instead of a blank page.
 const SetupNeeded = () => (
-  <Content>
+  <Content sheet>
     <Box display="flex" flexDirection="column" alignItems="flex-start" mt={6}>
       <Typography variant="h5" gutterBottom>
         Scratchpad isn't connected to a database yet

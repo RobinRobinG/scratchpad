@@ -1,96 +1,98 @@
 import React, { useState, useEffect, Fragment } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useHistory, Link as RouterLink } from 'react-router-dom';
+import { Button, Typography } from '@material-ui/core';
+import { makeStyles } from '@material-ui/core/styles';
+import AddIcon from '@material-ui/icons/Add';
+import ChevronRightIcon from '@material-ui/icons/ChevronRight';
+import { format } from 'date-fns';
 import Content from './Content';
 import LoadingSpinner from './LoadingSpinner';
-import { Card, CardHeader, IconButton, Box, Button } from '@material-ui/core';
-import { makeStyles } from '@material-ui/core/styles';
-import { format } from 'date-fns';
-import ArrowForwardIcon from '@material-ui/icons/ArrowForward';
 import PageHeader from './PageHeader';
+import { EmptySheet } from './NoteGrid';
 import { listBoards } from '../api';
+import { tokens } from '../theme';
 
-const useStyles = makeStyles(theme => ({
-  root: {
-    margin: '1rem 0'
+// Boards as an index: one ruled list, like the contents page of a pad.
+const useStyles = makeStyles({
+  list: {
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
+    background: tokens.sheet,
+    border: `1px solid ${tokens.rule}`,
+    borderRadius: 6
   },
-  action: {
-    margin: '.8rem .5rem .4rem'
-  }
-}));
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '16px 14px 16px 18px',
+    color: tokens.graphite,
+    textDecoration: 'none',
+    borderTop: `1px solid ${tokens.rule}`,
+    '$item:first-child &': { borderTop: 0 },
+    '&:hover': { background: '#FAFBF8' },
+    '&:hover $chev': { color: tokens.blue, transform: 'translateX(2px)' }
+  },
+  item: {},
+  name: { flex: 1, overflowWrap: 'anywhere' },
+  date: { whiteSpace: 'nowrap' },
+  chev: { color: '#A3AAA1', transition: 'transform .15s, color .15s' }
+});
 
-const Boards = ({ auth }) => {
-  let history = useHistory();
+const Boards = () => {
+  const history = useHistory();
   const classes = useStyles();
   const [boards, setBoards] = useState([]);
-  const [open, setOpen] = React.useState(true);
-
-  const handleNewBoardOnClick = event => {
-    history.push('/newboard');
-  };
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchBoards = async () => {
-      try {
-        setBoards(await listBoards());
-      } catch (error) {
-        console.log(`An error has occurred: ${error}`);
-      }
-      setOpen(false);
-    };
-
-    fetchBoards();
+    listBoards()
+      .then(setBoards)
+      .catch(() => setBoards([]))
+      .finally(() => setLoading(false));
   }, []);
+
+  const newBoard = () => history.push('/newboard');
 
   return (
     <Fragment>
-      <PageHeader title="Boards" subTitle="Create a board..." />
-      <Content>
-        <Box className={classes.root}>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleNewBoardOnClick}
-          >
+      <PageHeader
+        title="Boards"
+        subTitle="Group related notes, one board per project or topic."
+      >
+        {boards.length > 0 && (
+          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={newBoard}>
             New board
           </Button>
-        </Box>
-        {boards && boards.length > 0 ? (
-          boards.map((board, index) => {
-            const { id, title, timestamp } = board;
-            const date = format(new Date(timestamp), 'MMMM dd, yyyy h:mm aaaa');
-
-            const handleOnClick = event => {
-              event.preventDefault();
-              history.push(`/board/${id}`);
-            };
-
-            function getHeaderAction() {
-              return (
-                <IconButton
-                  aria-label="edit"
-                  className={classes.action}
-                  color="primary"
-                  onClick={handleOnClick}
-                >
-                  <ArrowForwardIcon />
-                </IconButton>
-              );
-            }
-
-            return (
-              <Card raised className={classes.root} key={index}>
-                <CardHeader
-                  title={title}
-                  subheader={date}
-                  action={getHeaderAction()}
-                />
-              </Card>
-            );
-          })
-        ) : open ? (
-          <LoadingSpinner open={open} />
+        )}
+      </PageHeader>
+      <Content>
+        {loading ? (
+          <LoadingSpinner open />
+        ) : boards.length === 0 ? (
+          <EmptySheet
+            title="No boards yet"
+            text="A board keeps the notes for one project together."
+            action="Create a board"
+            onAction={newBoard}
+          />
         ) : (
-          <p style={{ color: 'rgba(0,0,0,.54)' }}>No boards yet. A board groups related notes together.</p>
+          <ul className={classes.list}>
+            {boards.map(({ id, title, timestamp }) => (
+              <li key={id} className={classes.item}>
+                <RouterLink to={`/board/${id}`} className={classes.row}>
+                  <Typography variant="h6" component="span" className={classes.name}>
+                    {title}
+                  </Typography>
+                  <Typography variant="subtitle1" component="span" className={classes.date}>
+                    {format(new Date(timestamp), 'MMM d, yyyy')}
+                  </Typography>
+                  <ChevronRightIcon className={classes.chev} />
+                </RouterLink>
+              </li>
+            ))}
+          </ul>
         )}
       </Content>
     </Fragment>

@@ -5,7 +5,6 @@ import Content from '../Content';
 import Input from '../Input';
 import Validate from '../utility/FormValidation';
 import { supabase, toAppUser, asError } from '../../supabase';
-import AccountCircleIcon from '@material-ui/icons/AccountCircle';
 
 const Register = ({ auth }) => {
   let history = useHistory();
@@ -76,13 +75,13 @@ const Register = ({ auth }) => {
   };
 
   return (
-    <Content>
+    <Content sheet>
       <form onSubmit={handleSubmit}>
         <Box display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="h5" gutterBottom>
             Create an account
           </Typography>
-          <Box style={{ height: '2rem' }}>
+          <Box style={{ minHeight: '0.5rem' }} role="alert">
             {errors && errors.blankfield && (
               <Typography variant="body1" color="error">
                 {errors.blankfield.charAt(0).toUpperCase() +
@@ -121,7 +120,7 @@ const Register = ({ auth }) => {
             onChange={passwordOnChange}
           />
           <Input
-            label="Confirm Password"
+            label="Confirm password"
             type="password"
             value={formValues.confirmpassword}
             onChange={confirmPasswordOnChange}
@@ -129,13 +128,13 @@ const Register = ({ auth }) => {
           <Typography gutterBottom>
             <Link href="/login">Already have an account?</Link>
           </Typography>
-          <Box alignSelf="flex-end">
+          <Box alignSelf="stretch" mt={2}>
             <Button
               variant="contained"
               color="primary"
               size="large"
+              fullWidth
               type="submit"
-              startIcon={<AccountCircleIcon />}
             >
               Register
             </Button>
